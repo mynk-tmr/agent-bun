@@ -10,4 +10,4 @@ keys:
   your-livekit-api-key: your-livekit-api-secret
 
 logging:
-  level: info
+  level: warn

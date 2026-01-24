@@ -3,6 +3,6 @@
     "version": "1.0.0",
     "type": "module",
     "scripts": {
-        "dev": "bun run start.js"
+        "dev": "./livekit-server.exe --config config.yaml"
     }
 }
