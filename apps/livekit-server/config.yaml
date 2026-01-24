@@ -1,0 +1,13 @@
+# LiveKit Server Configuration
+port: 7880
+
+rtc:
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: false
+
+keys:
+  your-livekit-api-key: your-livekit-api-secret
+
+logging:
+  level: info

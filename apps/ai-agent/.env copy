@@ -1,0 +1,6 @@
+LIVEKIT_URL=http://127.0.0.1:7880/
+LIVEKIT_API_KEY=your-livekit-api-key
+LIVEKIT_API_SECRET=your-livekit-api-secret
+
+GROQ_API_KEY=
+DEEPGRAM_API_KEY=
