@@ -1,0 +1,9 @@
+{
+  "name": "ai-agent",
+  "scripts": {
+    "dev": "uv run python -m src.agent",
+    "lint": "uv run ruff check .",
+    "lint:fix": "uv run ruff check . --fix",
+    "test": "uv run pytest"
+  }
+}

@@ -1,0 +1,25 @@
+[tools]
+bun = "latest"
+python = "3.13"
+uv = "latest"
+
+[env]
+NODE_ENV = "development"
+
+[tasks]
+# Dependency management
+install = { depends = ["install:js", "install:py"] }
+"install:js" = "bun install"
+"install:py" = "cd apps/ai-agent && uv sync"
+reset = { depends = ["clean", "install"] }
+
+# Development - turbo runs all apps including ai-agent
+dev = "bun turbo run dev"
+build = "bun turbo run build"
+test = "bun turbo run test"
+lint = "bun turbo run lint"
+"lint:fix" = "bun turbo run lint:fix"
+typecheck = "bun turbo run typecheck"
+
+# Cleanup (cross-platform)
+clean = "node -e \"const fs=require('fs');const rm=p=>{try{fs.rmSync(p,{recursive:true,force:true})}catch{}};['node_modules','.turbo','apps/api/dist','apps/frontend/dist','packages/shared/dist','apps/ai-agent/.venv'].forEach(rm)\""

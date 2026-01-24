@@ -1,0 +1,18 @@
+{
+    "name": "frontend",
+    "scripts": {
+        "dev": "astro dev",
+        "build": "astro build",
+        "test": "vitest run",
+        "typecheck": "astro check"
+    },
+    "dependencies": {
+        "astro": "^5.16.0"
+    },
+    "devDependencies": {
+        "@astrojs/check": "^0.9.0",
+        "@tailwindcss/vite": "^4.0.0",
+        "tailwindcss": "^4.0.0",
+        "vitest": "^4.0.0"
+    }
+}

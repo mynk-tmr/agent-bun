@@ -1,0 +1,13 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { env } from "./env";
+import { healthRouter } from "./routes/health";
+import { livekitRouter } from "./routes/livekit";
+
+export const app = new Hono()
+    .basePath("/api")
+    .use("/*", cors({ origin: "*" }))
+    .route("/health", healthRouter)
+    .route("/api/livekit", livekitRouter);
+
+console.log("LIVEKIT_URL :", env.LIVEKIT_URL);
