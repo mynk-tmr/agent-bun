@@ -1,7 +1,6 @@
 """Base agent class for survey agents."""
 
-from typing import Any
-
+from livekit import rtc
 from livekit.agents import Agent
 
 
@@ -10,7 +9,7 @@ class BaseSurveyAgent(Agent):
 
     def __init__(self, instructions: str) -> None:
         super().__init__(instructions=instructions.strip())
-        self._room: Any = None
+        self._room: rtc.Room | None = None
 
-    def set_room(self, room: Any) -> None:
+    def set_room(self, room: rtc.Room) -> None:
         self._room = room

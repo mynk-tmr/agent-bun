@@ -4,17 +4,22 @@ import json
 import logging
 import time
 from dataclasses import asdict
-from typing import Any
+from typing import TYPE_CHECKING
+
+from livekit import rtc
 
 from ..models.survey import CompleteSurveyData, SurveySummaries
+
+if TYPE_CHECKING:
+    from ..agents.base import BaseSurveyAgent
 
 logger = logging.getLogger("communication.ui_publisher")
 UI_RENDER_TOPIC = "ui_render"
 
 
-async def _send_update(room: Any, message_type: str, data: dict) -> bool:
+async def _send_update(room: rtc.Room, message_type: str, data: dict) -> bool:
     """Send UI update to connected clients."""
-    if not room or not hasattr(room, "local_participant") or not room.local_participant:
+    if not room.local_participant:
         logger.warning(f"Room disconnected, cannot send [{message_type}]")
         return False
 
@@ -27,14 +32,14 @@ async def _send_update(room: Any, message_type: str, data: dict) -> bool:
         return False
 
 
-async def send_survey_creation_progress(agent: Any, survey_data: CompleteSurveyData) -> bool:
+async def send_survey_creation_progress(agent: "BaseSurveyAgent", survey_data: CompleteSurveyData) -> bool:
     """Send progressive survey creation updates."""
     if not agent._room:
         return False
     return await _send_update(agent._room, "survey_creation_progress", asdict(survey_data))
 
 
-async def send_survey_creation_completion(agent: Any) -> bool:
+async def send_survey_creation_completion(agent: "BaseSurveyAgent") -> bool:
     """Send survey creation completion signal."""
     if not agent._room:
         return False
@@ -45,7 +50,7 @@ async def send_survey_creation_completion(agent: Any) -> bool:
     )
 
 
-async def send_survey_execution_completion(agent: Any, summary: SurveySummaries) -> bool:
+async def send_survey_execution_completion(agent: "BaseSurveyAgent", summary: SurveySummaries) -> bool:
     """Send survey execution completion with summary."""
     if not agent._room:
         return False
