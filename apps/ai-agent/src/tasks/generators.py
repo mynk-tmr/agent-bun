@@ -18,6 +18,17 @@ Question count by duration: 1 to 2 min=1 to 2, 3 to 5 min=2 to 4, 5 to 10 min=4 
 Output: [{{"question": "text", "purpose": "why"}}]
 JSON only."""
 
+QUESTIONS_WITH_USER_INPUT_PROMPT = """Refine and expand these user-provided survey questions as JSON array.
+Title: {title} | Duration: {duration} | Topics: {topics} | Tone: {tones}
+
+User's questions: {user_questions}
+
+Refine the user's questions for clarity and add more if needed to match the duration.
+Question count by duration: 1 to 2 min=1 to 2, 3 to 5 min=2 to 4, 5 to 10 min=4 to 6, 10 to 15 min=5 to 8
+
+Output: [{{"question": "text", "purpose": "why"}}]
+JSON only."""
+
 SUMMARY_PROMPT = """Summarize this survey conversation as JSON.
 
 Conversation:
@@ -33,15 +44,29 @@ async def generate_survey_questions(
     estimated_duration: str,
     topics: list[str],
     survey_tones: list[str],
+    user_questions: list[str] | None = None,
     max_retries: int = 3,
 ) -> tuple[list[SurveyQuestion], str] | None:
-    """Generate survey questions using LLM. Returns (questions, first_question_id)."""
-    prompt = QUESTIONS_PROMPT.format(
-        title=survey_title,
-        duration=estimated_duration,
-        topics=", ".join(topics),
-        tones=", ".join(survey_tones),
-    )
+    """Generate survey questions using LLM. Returns (questions, first_question_id).
+
+    If user_questions is provided, refines and expands those questions.
+    Otherwise, generates questions from scratch based on topics.
+    """
+    if user_questions and len(user_questions) > 0:
+        prompt = QUESTIONS_WITH_USER_INPUT_PROMPT.format(
+            title=survey_title,
+            duration=estimated_duration,
+            topics=", ".join(topics),
+            tones=", ".join(survey_tones),
+            user_questions="; ".join(user_questions),
+        )
+    else:
+        prompt = QUESTIONS_PROMPT.format(
+            title=survey_title,
+            duration=estimated_duration,
+            topics=", ".join(topics),
+            tones=", ".join(survey_tones),
+        )
 
     for _ in range(max_retries):
         response = await llm_chat(session, prompt)

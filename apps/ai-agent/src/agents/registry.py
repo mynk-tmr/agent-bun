@@ -4,9 +4,9 @@ import logging
 from collections.abc import Callable
 
 from ..models.session import SessionMetadata
+from .alicent import AlicentAgent
 from .base import BaseSurveyAgent
-from .frontdesk import FrontdeskAgent
-from .survey_execution import SurveyExecutionAgent
+from .lily import LilyAgent
 
 logger = logging.getLogger("agents.registry")
 
@@ -15,20 +15,20 @@ AgentFactory = Callable[[SessionMetadata], BaseSurveyAgent]
 DEFAULT_SESSION_TYPE = "survey_creation"
 
 
-def _create_frontdesk_agent(_: SessionMetadata) -> BaseSurveyAgent:
-    return FrontdeskAgent()
+def _create_alicent_agent(_: SessionMetadata) -> BaseSurveyAgent:
+    return AlicentAgent()
 
 
-def _create_survey_execution_agent(metadata: SessionMetadata) -> BaseSurveyAgent:
+def _create_lily_agent(metadata: SessionMetadata) -> BaseSurveyAgent:
     if not metadata.template:
-        logger.warning("Survey test requested without template, falling back to creation")
-        return FrontdeskAgent()
-    return SurveyExecutionAgent(template=metadata.template)
+        logger.warning("Survey run requested without template, falling back to creation")
+        return AlicentAgent()
+    return LilyAgent(template=metadata.template)
 
 
 AGENT_REGISTRY: dict[str, AgentFactory] = {
-    "survey_creation": _create_frontdesk_agent,
-    "survey_test": _create_survey_execution_agent,
+    "survey_creation": _create_alicent_agent,
+    "survey_run": _create_lily_agent,
 }
 
 

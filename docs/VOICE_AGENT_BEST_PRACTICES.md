@@ -7,6 +7,7 @@ Research findings and best practices for building effective voice AI agents with
 - [Prompt Structure](#prompt-structure)
 - [Tool Calling Best Practices](#tool-calling-best-practices)
 - [Context Management](#context-management)
+- [Task Design Patterns](#task-design-patterns)
 - [Common Pitfalls](#common-pitfalls)
 - [Sources](#sources)
 
@@ -191,6 +192,97 @@ async def _inject_context(self, agent, context_message: str):
 
 ---
 
+## Task Design Patterns
+
+### The Over-Engineering Trap
+
+**Problem:** Breaking a conversation into too many small tasks creates rigid, robotic interactions.
+
+**Example of over-engineering:**
+```python
+# BAD: 8 separate tasks for survey creation
+await CollectTitleTask()
+await CollectDurationTask()
+await CollectTopicsTask()
+await CollectToneTask()
+await CollectStyleTask()
+await CollectAnonymousTask()
+await CollectMultipleAttemptsTask()
+await FarewellTask()
+```
+
+Issues:
+- Agent can't adapt to natural conversation flow
+- User feels interrogated
+- Strict validation causes tool errors
+- Context gets lost between tasks
+
+### Single Task Pattern
+
+**Solution:** Use one task with flexible tools for conversational flows.
+
+```python
+# GOOD: Single conversational task
+class SurveyBuilderTask(AgentTask[CompleteSurveyData]):
+    def __init__(self, agent):
+        super().__init__(instructions=CONVERSATIONAL_INSTRUCTIONS)
+
+    @function_tool
+    async def save_survey(
+        self,
+        ctx: RunContext,
+        title: str,
+        topics: list[str],
+        duration: str = "3 to 5 minutes",  # sensible default
+        tone: str = "friendly",             # sensible default
+    ) -> str:
+        """Save survey when you have title and topics."""
+        # Save all at once, generate questions, send UI update
+        ...
+```
+
+Benefits:
+- Natural conversation flow
+- Agent decides when it has enough info
+- Sensible defaults reduce questions
+- One tool call does everything
+
+### When to Use Multiple Tasks
+
+Multiple tasks are appropriate when:
+- Steps are truly sequential (must complete A before B)
+- Each step requires different tools/capabilities
+- User needs explicit confirmation between steps
+
+### Conversation Example in Instructions
+
+Include a concrete example showing the expected flow:
+
+```markdown
+# Conversation example
+
+You: "Hi, I'm Alicent! What kind of survey would you like to create?"
+User: "Customer feedback for my ice cream shop"
+You: "Nice! What would you like to ask about, like flavors, service, or something else?"
+User: "Flavors and how often they visit"
+You: "Got it. Should this be a quick survey or more in-depth?"
+User: "Quick, about five minutes"
+You: [call save_survey tool, then say] "Perfect, your ice cream survey is ready!"
+```
+
+This shows the LLM exactly what natural conversation looks like.
+
+### Tool Return Messages
+
+Return messages should guide the LLM's next action:
+
+```python
+# Guide specific behavior after tool execution
+return f"Done. Tell the user their {title} survey is ready, then say goodbye warmly."
+```
+
+---
+
 ## Common Pitfalls
 
 ### 1. Wrong Tool Calls
@@ -242,6 +334,77 @@ def _safe_complete(task: AgentTask, value) -> str:
         return ALREADY_DONE
 ```
 
+### 6. Tool Calls Output as Text
+
+**Symptom:** Agent outputs `<function=save_survey>{"title": "..."}</function>` as spoken text.
+
+**Cause:** Some LLMs (especially Llama variants via Groq) output tool calls as XML/text instead of using proper function calling format.
+
+**Fixes:**
+
+1. Add explicit guardrails in instructions:
+```markdown
+# Output rules
+- NEVER output function calls, XML tags, JSON, or code in your response
+- NEVER write <function>, </function>, or similar tags
+- Call tools using the tool calling mechanism, NOT by writing function tags in text
+```
+
+2. Use `parallel_tool_calls=False` in LLM configuration:
+```python
+llm=groq.LLM(model="llama-3.3-70b-versatile", parallel_tool_calls=False)
+```
+
+3. Add a `transcription_node` filter to strip function tags from TTS output:
+```python
+import re
+
+def _strip_function_calls(text: str) -> str:
+    """Remove function call tags that some models output as text."""
+    text = re.sub(r"<function[^>]*>\s*\{[^}]*\}\s*</function>", "", text)
+    text = re.sub(r"<function[^>]*>.*?</function>", "", text, flags=re.DOTALL)
+    text = re.sub(r"</?function[^>]*>", "", text)
+    return text.strip()
+
+class MyAgent(Agent):
+    async def transcription_node(self, text, **kwargs):
+        async for segment in Agent.default.transcription_node(self, text, **kwargs):
+            if hasattr(segment, "text"):
+                segment.text = _strip_function_calls(segment.text)
+            elif isinstance(segment, str):
+                segment = _strip_function_calls(segment)
+            yield segment
+```
+
+Note: The filter prevents function tags from being spoken, but the underlying tool may still not be called properly by the model.
+
+### 7. Strict Validation Causing Errors
+
+**Symptom:** `ToolError: Invalid duration. Use: 1 to 2 minutes, 3 to 5 minutes...`
+
+**Cause:** Over-constrained validation rejects natural user input.
+
+**Fix:** Let the LLM interpret and normalize user input:
+
+```python
+# BAD: Strict validation
+if duration not in VALID_DURATIONS:
+    raise ToolError("Invalid duration")
+
+# GOOD: Let LLM interpret, accept its choice
+@function_tool
+async def save_survey(
+    self, ctx,
+    duration: str = "3 to 5 minutes",  # LLM picks appropriate value
+):
+    """
+    Parameters:
+    - duration: Use "3 to 5 minutes" for quick, "5 to 10 minutes" for medium
+    """
+    # Accept whatever the LLM decided
+    self._data.duration = duration
+```
+
 ---
 
 ## Model Selection
@@ -251,9 +414,18 @@ Different LLMs have varying capabilities for tool calling:
 | Model | Tool Calling | Instruction Following | Notes |
 |-------|--------------|----------------------|-------|
 | GPT-4o | Excellent | Excellent | Best overall but expensive |
-| Llama 3.3 70B | Good | Moderate | May leak tool names |
-| GPT-OSS-120B (Groq) | Good | Good | Good balance |
+| Llama 3.3 70B (Groq) | Moderate | Moderate | May output tool calls as text, use `parallel_tool_calls=False` |
 | Llama 4 Scout | Unknown | Unknown | Preview, newer |
+
+**Known Issues with Groq/Llama models:**
+- May output function calls as XML text instead of using proper tool calling
+- Can be verbose even with concise instructions
+- Sometimes ignores "no markdown" rules
+
+**Mitigations:**
+- Use `parallel_tool_calls=False` in LLM config
+- Implement `transcription_node` filter to strip function tags
+- Add emphatic negative examples in instructions
 
 For voice agents, prioritize:
 1. Instruction following (conciseness, no markdown)
