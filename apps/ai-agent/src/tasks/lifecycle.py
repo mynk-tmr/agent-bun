@@ -9,7 +9,7 @@ class SurveyGreetingTask(AgentTask[None]):
 
     async def on_enter(self) -> None:
         await self.session.generate_reply(
-            instructions="Introduce yourself as Alicent, explain you'll help them create a custom survey by asking a few questions, and ask what kind of survey they'd like to create."
+            instructions="In one or two sentences with NO formatting: Introduce yourself as Alicent and ask what kind of survey they'd like to create."
         )
         self.complete(None)
 
@@ -22,6 +22,6 @@ class FarewellTask(AgentTask[None]):
 
     async def on_enter(self) -> None:
         await self.session.generate_reply(
-            instructions=f'The survey "{self._survey_title}" with {self._num_questions} questions is ready. Summarize what was created and thank them warmly.'
+            instructions=f'In two sentences with NO formatting: The survey "{self._survey_title}" with {self._num_questions} questions is ready. Briefly confirm and thank them.'
         )
         self.complete(None)

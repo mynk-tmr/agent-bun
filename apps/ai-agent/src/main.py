@@ -41,18 +41,21 @@ async def entrypoint(ctx: agents.JobContext):
     def on_conversation_item(event):
         try:
             item = event.item
-            if hasattr(item, "role") and item.role == "assistant":
-                if hasattr(item, "content"):
+            role = getattr(item, "role", None)
+            if role == "assistant":
+                content = getattr(item, "content", None)
+                if content:
                     parts = []
-                    for c in item.content:
-                        if hasattr(c, "text"):
+                    for c in content:
+                        if hasattr(c, "text") and c.text:
                             parts.append(c.text)
-                        elif isinstance(c, str):
+                        elif isinstance(c, str) and c.strip():
                             parts.append(c)
-                    if parts:
-                        logger.info(f"[AGENT] {''.join(parts)}")
+                    text = "".join(parts).strip()
+                    if text:
+                        logger.info(f"[AGENT] {text}")
         except Exception as e:
-            logger.debug(f"conversation_item_added error: {e}")
+            logger.warning(f"conversation_item_added error: {e}")
 
     await session.start(agent, room=ctx.room, room_options=session_factory.room_options)
     await ctx.connect()

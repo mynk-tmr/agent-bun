@@ -47,7 +47,7 @@ class SurveyCreationWorkflow:
             data.topics = await self._collect(CollectTopicsTask, data.survey_title, data.estimated_duration)
             await self._send_progress(data)
 
-            data.survey_tones = await self._collect(CollectToneTask, data.survey_title)
+            data.survey_tones = await self._collect(CollectToneTask, data.survey_title, data.topics)
             await self._send_progress(data)
 
             data.survey_style = await self._collect(CollectStyleTask, data.survey_title)
