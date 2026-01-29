@@ -6,8 +6,8 @@ from livekit.plugins import silero
 from .agents.registry import create_agent
 from .config import server
 from .factory import SessionFactory
-from .logging_handlers import attach_transcript_logging
 from .models.session import SessionMetadata
+from .utils.logging_handlers import attach_transcript_logging
 
 
 def prewarm(proc: agents.JobProcess):

@@ -19,8 +19,7 @@ def attach_transcript_logging(session: AgentSession) -> None:
     def on_conversation_item(event):
         try:
             item = event.item
-            if hasattr(item, "role") and item.role == "assistant":
-                if hasattr(item, "content"):
+            if hasattr(item, "role") and item.role == "assistant" and hasattr(item, "content"):
                     parts = []
                     for c in item.content:
                         if hasattr(c, "text"):

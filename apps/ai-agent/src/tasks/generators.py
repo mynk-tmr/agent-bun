@@ -6,7 +6,7 @@ import uuid
 from livekit.agents import AgentSession
 
 from ..models.survey import Summary, SurveyQuestion, SurveySummaries
-from ..utils import extract_json_array, extract_json_object, llm_chat
+from ..utils.helpers import extract_json_array, extract_json_object, llm_chat
 
 logger = logging.getLogger("tasks.generators")
 
