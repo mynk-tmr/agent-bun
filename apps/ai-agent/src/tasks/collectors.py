@@ -12,11 +12,14 @@ VALID_DURATIONS = ["1-2 minutes", "3-5 minutes", "5-10 minutes", "10-15 minutes"
 VALID_TONES = ["formal", "casual", "friendly", "professional", "conversational", "neutral"]
 
 
+def _instr(text: str, is_retry: bool) -> str:
+    return f"Previous response unclear. {text}" if is_retry else text
+
+
 class CollectTitleTask(AgentTask[str]):
     def __init__(self, is_retry: bool = False) -> None:
         super().__init__(
-            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask what kind of survey the user wants to create.
-When they respond, call update_survey_title with a clean title."""
+            instructions=_instr("Ask what kind of survey the user wants to create. Call update_survey_title with a clean title.", is_retry)
         )
 
     @function_tool
@@ -34,8 +37,7 @@ When they respond, call update_survey_title with a clean title."""
 class CollectDurationTask(AgentTask[str]):
     def __init__(self, survey_title: str, is_retry: bool = False) -> None:
         super().__init__(
-            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask how long the "{survey_title}" survey should take.
-Options: {', '.join(VALID_DURATIONS)}. Call update_survey_duration with their choice."""
+            instructions=_instr(f'Ask how long "{survey_title}" should take. Options: {", ".join(VALID_DURATIONS)}. Call update_survey_duration.', is_retry)
         )
 
     @function_tool
@@ -56,8 +58,7 @@ Options: {', '.join(VALID_DURATIONS)}. Call update_survey_duration with their ch
 class CollectTopicsTask(AgentTask[list[str]]):
     def __init__(self, survey_title: str, estimated_duration: str, is_retry: bool = False) -> None:
         super().__init__(
-            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask what main topics the "{survey_title}" survey ({estimated_duration}) should cover.
-Encourage 2-5 key areas. Call update_survey_topics with the extracted topics."""
+            instructions=_instr(f'Ask what topics "{survey_title}" ({estimated_duration}) should cover. Encourage 2-5 areas. Call update_survey_topics.', is_retry)
         )
 
     @function_tool
@@ -73,8 +74,7 @@ Encourage 2-5 key areas. Call update_survey_topics with the extracted topics."""
 class CollectToneTask(AgentTask[list[str]]):
     def __init__(self, survey_title: str, is_retry: bool = False) -> None:
         super().__init__(
-            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask what tone the "{survey_title}" survey should have.
-Options: {', '.join(VALID_TONES)}. They can choose multiple. Call update_survey_tone with their selections."""
+            instructions=_instr(f'Ask what tone "{survey_title}" should have. Options: {", ".join(VALID_TONES)}. Multiple allowed. Call update_survey_tone.', is_retry)
         )
 
     @function_tool
@@ -92,8 +92,7 @@ Options: {', '.join(VALID_TONES)}. They can choose multiple. Call update_survey_
 class CollectStyleTask(AgentTask[str]):
     def __init__(self, survey_title: str, is_retry: bool = False) -> None:
         super().__init__(
-            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask about the style for "{survey_title}".
-Options: pulse (quick) or interview (in-depth). Call update_survey_style with "pulse" or "interview"."""
+            instructions=_instr(f'Ask style for "{survey_title}": pulse (quick) or interview (in-depth). Call update_survey_style.', is_retry)
         )
 
     @function_tool
@@ -108,8 +107,7 @@ Options: pulse (quick) or interview (in-depth). Call update_survey_style with "p
 class CollectAnonymousTask(AgentTask[bool]):
     def __init__(self, survey_title: str, is_retry: bool = False) -> None:
         super().__init__(
-            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask if "{survey_title}" responses should be anonymous.
-Mention anonymous surveys encourage honest feedback. Call update_anonymous_preference with true/false."""
+            instructions=_instr(f'Ask if "{survey_title}" should be anonymous (encourages honesty). Call update_anonymous_preference.', is_retry)
         )
 
     @function_tool
@@ -122,8 +120,7 @@ Mention anonymous surveys encourage honest feedback. Call update_anonymous_prefe
 class CollectMultipleAttemptsTask(AgentTask[bool]):
     def __init__(self, survey_title: str, is_retry: bool = False) -> None:
         super().__init__(
-            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask if people should be allowed to take "{survey_title}" multiple times.
-Mention useful for tracking changes. Call update_multiple_attempts with true/false."""
+            instructions=_instr(f'Ask if "{survey_title}" allows multiple attempts (tracks changes). Call update_multiple_attempts.', is_retry)
         )
 
     @function_tool
