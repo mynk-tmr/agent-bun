@@ -13,12 +13,23 @@ livekitRouter.post("/getConnectionDetails", async (c) => {
     }
 });
 
+const VALID_AGENTS = ["frontdesk", "survey-execution"] as const;
+type AgentName = (typeof VALID_AGENTS)[number];
+
 livekitRouter.post("/dispatchAgent", async (c) => {
     try {
-        const { roomName, metadata } = await c.req.json();
+        const { roomName, agentName, metadata } = await c.req.json();
 
         if (!roomName) {
             return c.json({ error: "roomName is required" }, 400);
+        }
+
+        const agent: AgentName = agentName || "frontdesk";
+        if (!VALID_AGENTS.includes(agent)) {
+            return c.json(
+                { error: `Invalid agent. Valid agents: ${VALID_AGENTS.join(", ")}` },
+                400,
+            );
         }
 
         const agentDispatchClient = new AgentDispatchClient(
@@ -27,13 +38,9 @@ livekitRouter.post("/dispatchAgent", async (c) => {
             env.LIVEKIT_API_SECRET,
         );
 
-        const dispatch = await agentDispatchClient.createDispatch(
-            roomName,
-            "himeno",
-            {
-                metadata: metadata ? JSON.stringify(metadata) : undefined,
-            },
-        );
+        const dispatch = await agentDispatchClient.createDispatch(roomName, agent, {
+            metadata: metadata ? JSON.stringify(metadata) : undefined,
+        });
 
         return c.json({ success: true, dispatch });
     } catch (error) {
