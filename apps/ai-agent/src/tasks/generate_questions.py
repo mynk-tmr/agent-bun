@@ -4,9 +4,9 @@ import json
 import logging
 import uuid
 
-from livekit.agents import AgentSession
+from livekit.agents import AgentSession, llm
 
-from ..models.survey import SurveyQuestion, SurveyQuestionsResult
+from ..models.survey import SurveyQuestion
 
 logger = logging.getLogger("tasks.generate_questions")
 
@@ -25,17 +25,10 @@ Guidelines based on duration:
 - 15-30 minutes: 6-10 questions
 - 30+ minutes: 8-12 questions
 
-Generate questions as a JSON array with this structure:
-[
-    {{"question": "Your question text here", "purpose": "Why this question is important"}}
-]
+Generate questions as a JSON array:
+[{{"question": "text", "purpose": "why important"}}]
 
-Requirements:
-- Questions should be clear and easy to understand when spoken aloud
-- Questions should cover the specified topics
-- Tone should match the specified preferences
-- Keep questions concise for voice interaction
-- Return ONLY the JSON array, no other text"""
+Return ONLY the JSON array."""
 
 
 async def generate_survey_questions(
@@ -45,20 +38,8 @@ async def generate_survey_questions(
     topics: list[str],
     survey_tones: list[str],
     max_retries: int = 3,
-) -> SurveyQuestionsResult | None:
-    """Generate survey questions using LLM.
-
-    Args:
-        session: Agent session with LLM access
-        survey_title: Title of the survey
-        estimated_duration: Expected survey duration
-        topics: Topics to cover
-        survey_tones: Desired tones
-        max_retries: Maximum retry attempts
-
-    Returns:
-        SurveyQuestionsResult if successful, None otherwise
-    """
+) -> tuple[list[SurveyQuestion], str] | None:
+    """Generate survey questions using LLM. Returns (questions, first_question_id)."""
     prompt = QUESTION_GENERATION_PROMPT.format(
         survey_title=survey_title,
         estimated_duration=estimated_duration,
@@ -66,96 +47,58 @@ async def generate_survey_questions(
         tones=", ".join(survey_tones),
     )
 
+    if session.llm is None:
+        logger.error("No LLM configured in session")
+        return None
+
+    if not isinstance(session.llm, llm.LLM):
+        logger.error("Session LLM is not a standard LLM (may be RealtimeModel)")
+        return None
+
     for attempt in range(max_retries):
         try:
-            logger.info(f"Generating questions (attempt {attempt + 1}/{max_retries})")
+            chat_ctx = llm.ChatContext()
+            chat_ctx.add_message(role="user", content=prompt)
 
-            # Use the session's LLM to generate questions
-            response = await session.llm.chat(
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.7 + (attempt * 0.1),  # Increase temperature on retries
-            )
+            response_text = ""
+            async for chunk in session.llm.chat(chat_ctx=chat_ctx):
+                if chunk.delta and chunk.delta.content:
+                    response_text += chunk.delta.content
 
-            response_text = response.content if hasattr(response, "content") else str(response)
-
-            # Try to extract JSON from response
-            questions_data = _parse_questions_json(response_text)
-
-            if questions_data:
-                questions = _build_question_chain(questions_data)
-                if questions:
-                    logger.info(f"Generated {len(questions)} questions")
-                    return SurveyQuestionsResult(
-                        questions=questions,
-                        first_question_id=questions[0].question_id,
-                    )
-
+            questions = _parse_and_build_questions(response_text)
+            if questions:
+                return questions, questions[0].question_id
         except Exception as e:
             logger.warning(f"Question generation attempt {attempt + 1} failed: {e}")
 
-    logger.error("Failed to generate questions after all retries")
     return None
 
 
-def _parse_questions_json(response_text: str) -> list[dict] | None:
-    """Parse questions from LLM response.
-
-    Args:
-        response_text: Raw LLM response
-
-    Returns:
-        List of question dictionaries if valid, None otherwise
-    """
+def _parse_and_build_questions(response_text: str) -> list[SurveyQuestion] | None:
+    """Parse LLM response and build linked question chain."""
     try:
-        # Try to find JSON array in response
         text = response_text.strip()
+        start, end = text.find("["), text.rfind("]")
+        if start == -1 or end == -1 or end <= start:
+            return None
 
-        # Find the JSON array bounds
-        start = text.find("[")
-        end = text.rfind("]")
+        data = json.loads(text[start : end + 1])
+        if not isinstance(data, list) or not data:
+            return None
 
-        if start != -1 and end != -1 and end > start:
-            json_str = text[start : end + 1]
-            data = json.loads(json_str)
-
-            if isinstance(data, list) and len(data) > 0:
-                # Validate structure
-                for item in data:
-                    if not isinstance(item, dict):
-                        return None
-                    if "question" not in item:
-                        return None
-                return data
-
+        question_ids = [str(uuid.uuid4()) for _ in data]
+        questions = []
+        for i, q in enumerate(data):
+            if not isinstance(q, dict) or "question" not in q:
+                return None
+            questions.append(
+                SurveyQuestion(
+                    question_id=question_ids[i],
+                    question_text=q.get("question", ""),
+                    question_purpose=q.get("purpose", ""),
+                    next_question_id=question_ids[i + 1] if i < len(data) - 1 else "",
+                )
+            )
+        return questions
     except json.JSONDecodeError:
-        pass
-
-    return None
-
-
-def _build_question_chain(questions_data: list[dict]) -> list[SurveyQuestion]:
-    """Build linked question chain from raw data.
-
-    Args:
-        questions_data: List of question dictionaries
-
-    Returns:
-        List of SurveyQuestion with linked IDs
-    """
-    questions = []
-
-    # Generate IDs first
-    question_ids = [str(uuid.uuid4()) for _ in questions_data]
-
-    for i, q_data in enumerate(questions_data):
-        next_id = question_ids[i + 1] if i < len(questions_data) - 1 else ""
-
-        question = SurveyQuestion(
-            question_id=question_ids[i],
-            question_text=q_data.get("question", ""),
-            question_purpose=q_data.get("purpose", ""),
-            next_question_id=next_id,
-        )
-        questions.append(question)
-
-    return questions
+        return None

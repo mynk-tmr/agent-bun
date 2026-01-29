@@ -3,7 +3,7 @@
 import json
 import logging
 
-from livekit.agents import AgentSession
+from livekit.agents import AgentSession, llm
 
 from ..models.survey import Summary, SurveySummaries
 
@@ -51,16 +51,25 @@ async def generate_survey_summary(
         conversation_history=conversation_history
     )
 
+    if session.llm is None:
+        logger.error("No LLM configured in session")
+        return _default_summary()
+
+    if not isinstance(session.llm, llm.LLM):
+        logger.error("Session LLM is not a standard LLM (may be RealtimeModel)")
+        return _default_summary()
+
     for attempt in range(max_retries):
         try:
             logger.info(f"Generating summary (attempt {attempt + 1}/{max_retries})")
 
-            response = await session.llm.chat(
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.5 + (attempt * 0.1),
-            )
+            chat_ctx = llm.ChatContext()
+            chat_ctx.add_message(role="user", content=prompt)
 
-            response_text = response.content if hasattr(response, "content") else str(response)
+            response_text = ""
+            async for chunk in session.llm.chat(chat_ctx=chat_ctx):
+                if chunk.delta and chunk.delta.content:
+                    response_text += chunk.delta.content
 
             summaries = _parse_summary_json(response_text)
 
@@ -72,13 +81,19 @@ async def generate_survey_summary(
             logger.warning(f"Summary generation attempt {attempt + 1} failed: {e}")
 
     logger.error("Failed to generate summary after all retries")
+    return _default_summary()
 
-    # Return a default summary on failure
+
+def _default_summary() -> SurveySummaries:
+    """Return a default summary when generation fails."""
     return SurveySummaries(
         results=[
             Summary(
                 head="Survey Completed",
-                details=["The survey conversation was recorded", "Summary generation encountered issues"],
+                details=[
+                    "The survey conversation was recorded",
+                    "Summary generation encountered issues",
+                ],
             )
         ]
     )
