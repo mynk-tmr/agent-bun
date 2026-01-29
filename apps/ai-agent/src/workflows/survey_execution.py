@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from ..communication.ui_publisher import send_survey_execution_completion
 from ..models.session import SurveyTemplate
 from ..models.survey import SurveySummaries
-from ..tasks.summary_generator import generate_survey_summary
+from ..tasks.generators import generate_survey_summary
 from ..tasks.survey_execution import SurveyExecutionTask
 
 if TYPE_CHECKING:

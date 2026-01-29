@@ -1,11 +1,20 @@
-"""Task for farewell message after survey creation."""
+"""Lifecycle tasks for survey start and end."""
 
 from livekit.agents import AgentTask
 
 
-class FarewellTask(AgentTask[None]):
-    """Task for summarizing and saying goodbye after survey creation."""
+class SurveyGreetingTask(AgentTask[None]):
+    def __init__(self) -> None:
+        super().__init__(instructions="Survey creation assistant greeting.")
 
+    async def on_enter(self) -> None:
+        await self.session.generate_reply(
+            instructions="Greet user briefly as survey creation assistant. No emojis."
+        )
+        self.complete(None)
+
+
+class FarewellTask(AgentTask[None]):
     def __init__(self, survey_title: str, num_questions: int) -> None:
         self._survey_title = survey_title
         self._num_questions = num_questions

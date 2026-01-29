@@ -8,16 +8,17 @@ from ..communication.ui_publisher import (
     send_survey_creation_progress,
 )
 from ..models.survey import CompleteSurveyData
-from ..tasks.collect_anonymous import CollectAnonymousTask
-from ..tasks.collect_duration import CollectDurationTask
-from ..tasks.collect_multiple import CollectMultipleAttemptsTask
-from ..tasks.collect_style import CollectStyleTask
-from ..tasks.collect_title import CollectTitleTask
-from ..tasks.collect_tone import CollectToneTask
-from ..tasks.collect_topics import CollectTopicsTask
-from ..tasks.farewell import FarewellTask
-from ..tasks.generate_questions import generate_survey_questions
-from ..tasks.greeting import SurveyGreetingTask
+from ..tasks.collectors import (
+    CollectAnonymousTask,
+    CollectDurationTask,
+    CollectMultipleAttemptsTask,
+    CollectStyleTask,
+    CollectTitleTask,
+    CollectToneTask,
+    CollectTopicsTask,
+)
+from ..tasks.generators import generate_survey_questions
+from ..tasks.lifecycle import FarewellTask, SurveyGreetingTask
 
 if TYPE_CHECKING:
     from ..agents.base import BaseSurveyAgent
