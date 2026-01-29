@@ -1,5 +1,7 @@
 """Main entry point for the AI agent server."""
 
+import logging
+
 from livekit import agents
 from livekit.plugins import silero
 
@@ -7,7 +9,8 @@ from .agents.registry import create_agent
 from .config import server
 from .factory import SessionFactory
 from .models.session import SessionMetadata
-from .utils.logging_handlers import attach_transcript_logging
+
+logger = logging.getLogger("transcript")
 
 
 def prewarm(proc: agents.JobProcess):
@@ -28,7 +31,28 @@ async def entrypoint(ctx: agents.JobContext):
     agent.set_room(ctx.room)
 
     session = session_factory.create_session()
-    attach_transcript_logging(session)
+
+    @session.on("user_input_transcribed")
+    def on_user_transcript(transcript):
+        if transcript.is_final:
+            logger.info(f"[USER] {transcript.transcript}")
+
+    @session.on("conversation_item_added")
+    def on_conversation_item(event):
+        try:
+            item = event.item
+            if hasattr(item, "role") and item.role == "assistant":
+                if hasattr(item, "content"):
+                    parts = []
+                    for c in item.content:
+                        if hasattr(c, "text"):
+                            parts.append(c.text)
+                        elif isinstance(c, str):
+                            parts.append(c)
+                    if parts:
+                        logger.info(f"[AGENT] {''.join(parts)}")
+        except Exception as e:
+            logger.debug(f"conversation_item_added error: {e}")
 
     await session.start(agent, room=ctx.room, room_options=session_factory.room_options)
     await ctx.connect()
