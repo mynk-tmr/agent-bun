@@ -3,10 +3,11 @@
 import logging
 from typing import TYPE_CHECKING
 
-from ..communication import send_survey_execution_completion
+from ..communication.ui_publisher import send_survey_execution_completion
 from ..models.session import SurveyTemplate
-from ..models.survey import SurveySummaries
-from ..tasks import SurveyExecutionTask, generate_survey_summary
+from ..models.survey import Summary, SurveySummaries
+from ..tasks.summary_generator import generate_survey_summary
+from ..tasks.survey_execution import SurveyExecutionTask
 
 if TYPE_CHECKING:
     from ..agents.base import BaseSurveyAgent
@@ -84,9 +85,6 @@ class SurveyExecutionWorkflow:
         )
 
         if summary is None:
-            # Return default summary on failure
-            from ..models.survey import Summary
-
             summary = SurveySummaries(
                 results=[
                     Summary(

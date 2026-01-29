@@ -3,10 +3,10 @@
 from livekit import agents
 from livekit.plugins import silero
 
-from .agents import create_agent
+from .agents.registry import create_agent
 from .config import server
 from .factory import SessionFactory
-from .models import SessionMetadata
+from .models.session import SessionMetadata
 
 
 def prewarm(proc: agents.JobProcess):

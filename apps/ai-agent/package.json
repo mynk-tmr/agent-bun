@@ -4,6 +4,7 @@
         "dev": "uv run python -m src.main console",
         "lint": "uv run ruff check .",
         "lint:fix": "uv run ruff check . --fix",
-        "test": "uv run pytest"
+        "test": "uv run pytest",
+        "typecheck": "uv run pyrefly check --summarize-errors"
     }
 }

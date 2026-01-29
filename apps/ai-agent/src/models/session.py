@@ -2,7 +2,6 @@
 
 import json
 from dataclasses import dataclass
-from typing import Any
 
 from .survey import SurveyQuestion
 
@@ -23,14 +22,13 @@ class SurveyTemplate:
     template_id: str
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "SurveyTemplate":
-        """Create template from dictionary."""
+    def from_dict(cls, data: dict) -> "SurveyTemplate":
         questions = [
             SurveyQuestion(
                 question_id=q["question_id"],
                 question_text=q["question_text"],
                 question_purpose=q["question_purpose"],
-                next_question_id=q["next_question_id"],
+                next_question_id=q.get("next_question_id", ""),
             )
             for q in data.get("questions", [])
         ]
@@ -47,58 +45,27 @@ class SurveyTemplate:
             template_id=data.get("template_id", ""),
         )
 
-    def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary for JSON serialization."""
-        return {
-            "title": self.title,
-            "estimated_duration": self.estimated_duration,
-            "topics": self.topics,
-            "is_anonymous": self.is_anonymous,
-            "allows_multiple_attempts": self.allows_multiple_attempts,
-            "tones": self.tones,
-            "style": self.style,
-            "questions": [q.to_dict() for q in self.questions],
-            "first_question_id": self.first_question_id,
-            "template_id": self.template_id,
-        }
-
 
 @dataclass
 class SessionMetadata:
     """Metadata passed during agent dispatch for routing."""
 
-    session_type: str  # "survey_creation" or "survey_test"
+    session_type: str = "survey_creation"
     template: SurveyTemplate | None = None
 
     @classmethod
     def from_json_string(cls, json_string: str) -> "SessionMetadata":
-        """Parse session metadata from JSON string."""
         if not json_string:
-            return cls(session_type="survey_creation")
-
+            return cls()
         try:
             data = json.loads(json_string)
-            template = None
-            if data.get("template"):
-                template = SurveyTemplate.from_dict(data["template"])
-            return cls(
-                session_type=data.get("session_type", "survey_creation"),
-                template=template,
-            )
+            template = SurveyTemplate.from_dict(data["template"]) if data.get("template") else None
+            return cls(session_type=data.get("session_type", "survey_creation"), template=template)
         except json.JSONDecodeError:
-            return cls(session_type="survey_creation")
+            return cls()
 
     def is_survey_creation(self) -> bool:
-        """Check if this is a survey creation session."""
         return self.session_type == "survey_creation"
 
     def is_survey_test(self) -> bool:
-        """Check if this is a survey test/execution session."""
         return self.session_type == "survey_test"
-
-    def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary for JSON serialization."""
-        return {
-            "session_type": self.session_type,
-            "template": self.template.to_dict() if self.template else None,
-        }

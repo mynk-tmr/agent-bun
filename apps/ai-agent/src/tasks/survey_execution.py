@@ -98,7 +98,7 @@ Guidelines:
         try:
             # Access session history if available
             if hasattr(self.session, "history"):
-                for item in self.session.history:
+                for item in self.session.history.items:
                     role = getattr(item, "role", "unknown")
                     content = getattr(item, "content", str(item))
                     prefix = "Assistant" if role == "assistant" else "User"

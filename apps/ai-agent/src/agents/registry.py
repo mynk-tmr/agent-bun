@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable
 
-from ..models import SessionMetadata
+from ..models.session import SessionMetadata
 from .base import BaseSurveyAgent
 from .frontdesk import FrontdeskAgent
 from .survey_execution import SurveyExecutionAgent
