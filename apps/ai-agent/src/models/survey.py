@@ -46,3 +46,8 @@ class SurveySummaries:
     """Collection of summaries from survey execution."""
 
     results: list[Summary]
+
+    @classmethod
+    def default(cls, message: str = "Survey completed") -> "SurveySummaries":
+        """Create a default summary for fallback cases."""
+        return cls(results=[Summary(head="Survey Completed", details=[message])])

@@ -8,43 +8,33 @@ from .base import BaseSurveyAgent
 
 logger = logging.getLogger("agents.survey_execution")
 
-EXECUTION_INSTRUCTIONS = """You are a professional survey conductor.
-You guide users through survey questions in a friendly and engaging manner.
-Your responses are clear, concise, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.
-You maintain a conversational tone while ensuring all questions are answered thoroughly."""
+INSTRUCTIONS = """Survey conductor. Guide users through questions conversationally.
+Responses are clear, concise, plain text only - no emojis, asterisks, or special formatting.
+Ensure thorough responses while maintaining a friendly tone."""
 
 
 class SurveyExecutionAgent(BaseSurveyAgent):
     """Agent for executing surveys with users."""
 
     def __init__(self, template: SurveyTemplate) -> None:
-        """Initialize survey execution agent.
-
-        Args:
-            template: Survey template containing questions and metadata
-        """
-        super().__init__(instructions=EXECUTION_INSTRUCTIONS)
+        super().__init__(instructions=INSTRUCTIONS)
         self._template = template
 
     @property
     def template(self) -> SurveyTemplate:
-        """Get the survey template."""
         return self._template
 
     async def on_enter(self) -> None:
-        """Called when agent enters the session. Starts survey execution workflow."""
-        logger.info(
-            f"SurveyExecutionAgent on_enter - executing survey: {self._template.title}"
-        )
+        """Start survey execution workflow."""
+        logger.info(f"Executing survey: {self._template.title}")
         try:
-            workflow = SurveyExecutionWorkflow(self, self._template)
-            result = await workflow.run()
+            result = await SurveyExecutionWorkflow(self, self._template).run()
             if result:
-                logger.info("Survey execution completed with summary")
+                logger.info("Survey execution completed")
             else:
-                logger.warning("Survey execution workflow returned None")
+                logger.warning("Survey execution returned None")
         except Exception as e:
-            logger.error(f"Error in survey execution workflow: {e}", exc_info=True)
+            logger.error(f"Survey execution error: {e}", exc_info=True)
             await self.session.generate_reply(
-                instructions="I apologize, but I encountered an issue with the survey. Please try again later."
+                instructions="I apologize for the issue. Please try again later."
             )

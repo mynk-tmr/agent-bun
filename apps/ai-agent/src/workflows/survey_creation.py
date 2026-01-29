@@ -69,16 +69,7 @@ class SurveyCreationWorkflow:
             data.is_complete = True
             await self._send_progress(data)
 
-            await FarewellTask(
-                data.survey_title,
-                data.estimated_duration,
-                data.topics,
-                data.is_anonymous,
-                data.allows_multiple_attempts,
-                data.survey_tones,
-                data.survey_style,
-                data.questions,
-            )
+            await FarewellTask(data.survey_title, len(data.questions))
 
             await send_survey_creation_completion(self._agent)
             return data

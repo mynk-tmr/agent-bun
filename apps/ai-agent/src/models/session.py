@@ -63,9 +63,3 @@ class SessionMetadata:
             return cls(session_type=data.get("session_type", "survey_creation"), template=template)
         except json.JSONDecodeError:
             return cls()
-
-    def is_survey_creation(self) -> bool:
-        return self.session_type == "survey_creation"
-
-    def is_survey_test(self) -> bool:
-        return self.session_type == "survey_test"
