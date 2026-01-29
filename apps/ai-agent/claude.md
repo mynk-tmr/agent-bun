@@ -9,16 +9,35 @@ ALWAYS Read [docs/VOICE_AGENT_BEST_PRACTICES.md](../docs/VOICE_AGENT_BEST_PRACTI
 - Task design patterns
 - Common pitfalls and fixes
 
+## Project Structure
+
+Each character has their own folder with agent, tasks, and workflow:
+
+```
+src/
+  alicent/           # Survey creation agent
+    agent.py         # AlicentAgent class
+    tasks.py         # AlicentTask with save_survey tool
+    workflow.py      # AlicentWorkflow orchestration
+  lily/              # Survey conducting agent
+    agent.py         # LilyAgent class
+    tasks.py         # LilyTask with complete_survey tool
+    workflow.py      # LilyWorkflow orchestration
+  shared/            # Shared components
+    base.py          # BaseSurveyAgent base class
+    generators.py    # LLM-based question/summary generators
+    registry.py      # Agent factory (create_agent)
+    utils.py         # Utility functions (llm_chat, extract_json_*)
+```
+
 ## Naming Conventions
 
-Use character names consistently across all layers:
+Use character names consistently. **Never use generic functional names** like `FrontdeskAgent`, `SurveyExecutionAgent`.
 
-| Character | Role | Files |
-|-----------|------|-------|
-| Alicent | Survey creation | `agents/alicent.py`, `tasks/alicent.py`, `workflows/alicent.py` |
-| Lily | Survey conducting | `agents/lily.py`, `tasks/lily.py`, `workflows/lily.py` |
-
-**Never use generic functional names** like `FrontdeskAgent`, `SurveyExecutionAgent`.
+| Character | Role |
+|-----------|------|
+| Alicent | Survey creation |
+| Lily | Survey conducting |
 
 ## Before Committing
 

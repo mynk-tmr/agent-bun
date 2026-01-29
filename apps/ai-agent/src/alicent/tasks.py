@@ -11,10 +11,10 @@ from ..communication.ui_publisher import (
     send_survey_creation_progress,
 )
 from ..models.survey import CompleteSurveyData
-from .generators import generate_survey_questions
+from ..shared import generate_survey_questions
 
 if TYPE_CHECKING:
-    from ..agents.base import BaseSurveyAgent
+    from ..shared import BaseSurveyAgent
 
 logger = logging.getLogger("tasks.alicent")
 

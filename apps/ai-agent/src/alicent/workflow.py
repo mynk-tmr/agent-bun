@@ -4,10 +4,10 @@ import logging
 from typing import TYPE_CHECKING
 
 from ..models.survey import CompleteSurveyData
-from ..tasks.alicent import AlicentTask
+from .tasks import AlicentTask
 
 if TYPE_CHECKING:
-    from ..agents.base import BaseSurveyAgent
+    from ..shared import BaseSurveyAgent
 
 logger = logging.getLogger("workflows.alicent")
 

@@ -11,7 +11,7 @@ from livekit import rtc
 from ..models.survey import CompleteSurveyData, SurveySummaries
 
 if TYPE_CHECKING:
-    from ..agents.base import BaseSurveyAgent
+    from ..shared import BaseSurveyAgent
 
 logger = logging.getLogger("communication.ui_publisher")
 UI_RENDER_TOPIC = "ui_render"

@@ -6,8 +6,12 @@ from livekit.agents import AgentServer
 
 load_dotenv(dotenv_path='.env')
 
-# Configure logging to file and console
 LOG_FILE = Path(__file__).parent.parent / "agent.log"
+
+# Delete existing log file before configuring logging
+if LOG_FILE.exists():
+    LOG_FILE.unlink()
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",

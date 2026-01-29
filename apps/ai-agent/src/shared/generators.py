@@ -6,9 +6,9 @@ import uuid
 from livekit.agents import AgentSession
 
 from ..models.survey import Summary, SurveyQuestion, SurveySummaries
-from ..utils import extract_json_array, extract_json_object, llm_chat
+from .utils import extract_json_array, extract_json_object, llm_chat
 
-logger = logging.getLogger("tasks.generators")
+logger = logging.getLogger("shared.generators")
 
 QUESTIONS_PROMPT = """Generate survey questions as JSON array.
 Title: {title} | Duration: {duration} | Topics: {topics} | Tone: {tones}

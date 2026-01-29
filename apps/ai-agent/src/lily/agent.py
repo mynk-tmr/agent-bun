@@ -3,8 +3,8 @@
 import logging
 
 from ..models.session import SurveyTemplate
-from ..workflows.lily import LilyWorkflow
-from .base import BaseSurveyAgent
+from ..shared import BaseSurveyAgent
+from .workflow import LilyWorkflow
 
 logger = logging.getLogger("agents.lily")
 

@@ -2,8 +2,8 @@
 
 import logging
 
-from ..workflows.alicent import AlicentWorkflow
-from .base import BaseSurveyAgent
+from ..shared import BaseSurveyAgent
+from .workflow import AlicentWorkflow
 
 logger = logging.getLogger("agents.alicent")
 

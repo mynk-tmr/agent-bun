@@ -5,10 +5,10 @@ import logging
 from livekit import agents
 from livekit.plugins import silero
 
-from .agents.registry import create_agent
 from .config import server
 from .factory import SessionFactory
 from .models.session import SessionMetadata
+from .shared import create_agent
 
 logger = logging.getLogger("transcript")
 

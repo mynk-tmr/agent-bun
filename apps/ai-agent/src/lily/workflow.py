@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING
 from ..communication.ui_publisher import send_survey_execution_completion
 from ..models.session import SurveyTemplate
 from ..models.survey import SurveySummaries
-from ..tasks.generators import generate_survey_summary
-from ..tasks.lily import LilyTask
+from ..shared import generate_survey_summary
+from .tasks import LilyTask
 
 if TYPE_CHECKING:
-    from ..agents.base import BaseSurveyAgent
+    from ..shared import BaseSurveyAgent
 
 logger = logging.getLogger("workflows.lily")
 
