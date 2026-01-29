@@ -2,36 +2,23 @@
 
 import logging
 
-from livekit.agents import RunContext
+from livekit.agents import AgentTask, RunContext
 from livekit.agents.llm import function_tool
-
-from .base_collection import BaseCollectionTask
 
 logger = logging.getLogger("tasks.collect_anonymous")
 
 
-class CollectAnonymousTask(BaseCollectionTask[bool]):
-    """Task for collecting whether survey responses should be anonymous."""
-
+class CollectAnonymousTask(AgentTask[bool]):
     def __init__(self, survey_title: str, is_retry: bool = False) -> None:
-        self._survey_title = survey_title
         super().__init__(
-            instructions=f"""Collect anonymity preference for "{survey_title}".
-            Ask if responses should be anonymous or tracked.""",
-            is_retry=is_retry,
+            instructions=f"""{"The previous response was unclear. " if is_retry else ""}Ask if "{survey_title}" responses should be anonymous.
+Mention that anonymous surveys encourage honest feedback.
+When they respond, call update_anonymous_preference with their choice."""
         )
 
-    def get_initial_prompt(self) -> str:
-        return f'Ask if "{self._survey_title}" should be anonymous (encourages honest feedback).'
-
-    def get_retry_prompt(self) -> str:
-        return f'Preference unclear. Should "{self._survey_title}" be anonymous? Yes or no.'
-
     @function_tool
-    async def update_anonymous_preference(
-        self, ctx: RunContext, user_response: str, is_anonymous: bool
-    ) -> None:
-        """Update anonymity. Args: user_response, is_anonymous (true/false)."""
-        self.ensure_question_asked("update_anonymous_preference")
+    async def update_anonymous_preference(self, ctx: RunContext, user_response: str, is_anonymous: bool) -> None:
+        """Save the anonymity preference. Call after user responds.
+        Args: user_response (what user said), is_anonymous (true if anonymous, false otherwise)."""
         logger.info(f"Anonymous: {is_anonymous}")
-        self.complete_if_ready(is_anonymous)
+        self.complete(is_anonymous)
