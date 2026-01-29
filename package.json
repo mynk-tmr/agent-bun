@@ -18,7 +18,7 @@
         "packages/*"
     ],
     "devDependencies": {
-        "turbo": "^2",
+        "turbo": "^2.8.0",
         "typescript": "^5"
     }
 }
