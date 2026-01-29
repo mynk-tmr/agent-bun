@@ -36,3 +36,4 @@ indent-style = "space"
 project-includes = [
     "src/**/*.py",
 ]
+python-interpreter = ".venv/Scripts/python.exe"

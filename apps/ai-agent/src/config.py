@@ -9,8 +9,11 @@ load_dotenv(dotenv_path='.env')
 LOG_FILE = Path(__file__).parent.parent / "agent.log"
 
 # Delete existing log file before configuring logging
-if LOG_FILE.exists():
-    LOG_FILE.unlink()
+try:
+    if LOG_FILE.exists():
+        LOG_FILE.unlink()
+except PermissionError:
+    pass  # File is locked by another process, continue with append
 
 logging.basicConfig(
     level=logging.INFO,
