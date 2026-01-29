@@ -13,7 +13,7 @@ logger = logging.getLogger("tasks.generators")
 QUESTIONS_PROMPT = """Generate survey questions as JSON array.
 Title: {title} | Duration: {duration} | Topics: {topics} | Tone: {tones}
 
-Question count by duration: 1-2min=1-2, 3-5min=2-4, 5-10min=4-6, 10-15min=5-8, 15-30min=6-10, 30+min=8-12
+Question count by duration: 1 to 2 min=1 to 2, 3 to 5 min=2 to 4, 5 to 10 min=4 to 6, 10 to 15 min=5 to 8, 15 to 30 min=6 to 10, 30+ min=8 to 12
 
 Output: [{{"question": "text", "purpose": "why"}}]
 JSON only."""

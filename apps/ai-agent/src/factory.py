@@ -22,13 +22,7 @@ class SessionFactory:
         )
 
     def create_session(self) -> AgentSession:
-        """Create a fully configured voice agent session.
-
-        Pipeline: Audio -> VAD -> STT -> LLM -> TTS -> Audio
-
-        Returns:
-            Configured AgentSession instance
-        """
+        """Create a fully configured voice agent session."""
         return AgentSession(
             llm=groq.LLM(model="llama-3.3-70b-versatile"),
             stt=deepgram.STT(model="nova-3", language="multi"),
@@ -37,4 +31,5 @@ class SessionFactory:
             turn_detection=MultilingualModel(),
             min_endpointing_delay=2.0,
             max_endpointing_delay=5.0,
+            tts_text_transforms=["filter_markdown", "filter_emoji"],
         )
