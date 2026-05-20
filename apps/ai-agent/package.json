@@ -1,11 +1,11 @@
 {
-  "name": "ai-agent",
-  "scripts": {
-    "dev": "uv run python -X utf8 -m src.main console",
-    "dl-files": "uv run python -X utf8 -m src.main download-files",
-    "lint": "uv run ruff check .",
-    "lint:fix": "uv run ruff check . --fix",
-    "test": "uv run pytest",
-    "typecheck": "uv run pyrefly check --summarize-errors"
-  }
+    "name": "ai-agent",
+    "scripts": {
+        "dev": "uv run python -X utf8 -m src.main console",
+        "dl-files": "uv run python -X utf8 -m src.main download-files",
+        "lint": "uv run ruff check .",
+        "lint:fix": "uv run ruff check . --fix",
+        "test": "uv run pytest",
+        "typecheck": "uv run pyrefly check --summarize-errors"
+    }
 }

@@ -17,7 +17,7 @@ A full-stack monorepo with real-time communication and AI capabilities.
 - [Bun](https://bun.sh/) 1.3.6+
 - [UV](https://docs.astral.sh/uv/) (Python package manager)
 - Python 3.13+
-- livekit-server.exe (exact name, ask in Discord)
+- [livekit-server.exe](https://github.com/livekit/livekit/releases)
 
 ### Install
 
@@ -29,6 +29,7 @@ mise use -g python@3.13  # livekit needs <3.14
 
 # Install all dependencies (JS + Python)
 bun sync
+cd apps/ai-agent && bun dl-files
 ```
 
 ### Development
@@ -53,7 +54,7 @@ apps/
   api/            # Hono API server
   frontend/       # Astro frontend
   ai-agent/       # Python AI agent
-  livekit-server/ # LiveKit instance
+  livekit-server/ # LiveKit instance (place .exe here)
 packages/
   shared/         # Shared TypeScript utilities
 ```
